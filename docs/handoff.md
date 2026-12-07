@@ -1,5 +1,5 @@
 # Handoff
-Updated: 2026-12-07 · State: kickoff done, no code yet; Phase 0 (spikes) is next.
+Updated: 2026-12-07 · State: kickoff done; skeleton (android, pipeline, worker) green; repo https://github.com/iTzEmany/ProMeteo (public, main protected by checks android, pipeline, worker, fast-checks); Phase 0 (spikes) is next.
 
 ## Next session
 Start prompt: `/pilot` (Phase 0 — spikes on unverified sources)
@@ -9,6 +9,7 @@ Start prompt: `/pilot` (Phase 0 — spikes on unverified sources)
 2. Phase 1 — "Piove adesso" on the phone without any server — recommended because it delivers the core promise with zero infrastructure.
 
 ## Your turn
+- [ ] Optional: index the repo for CodeGraph (`codegraph init` in the project folder) so agents navigate the code faster.
 - [ ] Before Phase 2: create the Oracle Cloud Always Free account (card check, no charge) and an Ampere A1 VM (Ubuntu ARM); share only the SSH host, never keys in chat.
 - [ ] Before Phase 2: create a Cloudflare account (free plan), an R2 bucket `prometeo` and a Workers subdomain.
 - [ ] Before Phase 6: register on the Copernicus Atmosphere Data Store (ADS) and accept the CAMS licence; the API key goes only into the VM secrets file.
