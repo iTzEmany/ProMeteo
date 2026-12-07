@@ -22,7 +22,7 @@
 | full suite (phase end, or if test-strategist asks) | `cd android && ./gradlew testDebugUnitTest` · `cd pipeline && uv run pytest` · `cd worker && npm test` | 2m |
 | build | `cd android && ./gradlew assembleDebug` | 2m |
 | coverage (pipeline) | `cd pipeline && uv run pytest --cov=prometeo --cov-report=lcov:coverage/lcov.info <paths>` | 2m |
-| CI wait (estimate passed to `pr-wait.sh`) | — | 15m |
+| CI wait (estimate passed to `pr-wait.sh`) | — | 5m |
 
 ## Parallelism
 - Screenshot widths: 360,1440
@@ -60,3 +60,4 @@
 - worker `npm test` · 30s · 1.6s; `tsc --noEmit` · 0.5s (2026-12-07)
 - `scripts/fast-checks.sh` · 10s · 0.7s (2026-12-07)
 - Note: the shared PC queues heavy jobs of other chats (8 min wait seen): `watch.sh` time ≠ job time.
+- CI full run (4 jobs, cold caches) · 15m · 3m10s (2026-12-07)
