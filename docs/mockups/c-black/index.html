@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProMeteo, variante C: mappa al centro su nero</title>
+<style>
+:root{
+  --ground:#000; --surface:#111; --raised:#2a2a2a; --border:#1a1a1a; --control:#444;
+  --text:#fff; --muted:#b4b4b4; --faint:#949494; --scrim:rgba(0,0,0,.88);
+  --inv-bg:#fff; --inv-fg:#000;
+  --warn-bg:#2b2414; --warn-fg:#e5a93b; --pos-bg:#222a10; --pos-fg:#c6f24e;
+  --map-land:#121212; --map-sea:#000; --map-line:#3a3a3a; --map-label:#cfcfcf;
+  --r1:#2a6aa8; --r2:#4cb3f0; --r3:#8fe3d9; --r4:#f6e27a; --r5:#ff8a2b; --r6:#fff1f6;
+  --card:20px; --gap:14px; --pad:16px;
+  --font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+[data-theme=light]{
+  --ground:#fff; --surface:#f2f2f2; --raised:#e3e3e3; --border:#ececec; --control:#8a8a8a;
+  --text:#0a0a0a; --muted:#444; --faint:#595959; --scrim:rgba(255,255,255,.86);
+  --inv-bg:#0a0a0a; --inv-fg:#fff;
+  --warn-bg:#fbefd2; --warn-fg:#7a4b00; --pos-bg:#e9f5c4; --pos-fg:#2f4a00;
+  --map-land:#242424; --map-sea:#0b0b0b; --map-line:#555; --map-label:#e8e8e8;
+  --r1:#2a6aa8; --r2:#4cb3f0;
+}
+*{box-sizing:border-box;margin:0}
+body{background:var(--ground);color:var(--text);font:400 14px/1.45 var(--font);font-variant-numeric:tabular-nums;padding:24px}
+h1{font-size:20px;font-weight:600}
+h2{font-size:16px;font-weight:600}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.sm{font-size:12px}.mut{color:var(--muted)}.fa{color:var(--faint)}
+.head{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;max-width:1160px;margin:0 auto 20px}
+.head p{color:var(--muted);max-width:60ch}
+.pill{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:999px;font-weight:600;background:var(--inv-bg);color:var(--inv-fg)}
+.pill.q{background:var(--raised);color:var(--text);font-weight:500}
+.sheet{display:flex;gap:24px;justify-content:center;flex-wrap:wrap;max-width:1200px;margin:0 auto}
+.cap{font-size:12px;color:var(--muted);margin-bottom:8px}
+.frame{width:360px;height:800px;background:var(--ground);border-radius:28px;border:1px solid var(--raised);overflow:hidden;position:relative}
+.scroll{height:100%;overflow-y:auto;scrollbar-width:none}
+body.full .frame.home{height:auto}body.full .home .scroll{overflow:visible}
+.sb{display:flex;justify-content:space-between;height:24px;padding:6px 20px 0;font-size:12px;font-weight:500}
+/* map blocks */
+.map{position:relative;background:var(--map-sea)}
+.map canvas,.map svg.base{position:absolute;inset:0;width:100%;height:100%}
+.map .ui{position:absolute;left:0;right:0;z-index:3}.map canvas{z-index:1}.map svg.lab{z-index:2;pointer-events:none}
+.topbar{display:flex;align-items:center;gap:10px;padding:8px var(--pad)}
+.topbar .pl{flex:1;font-weight:600;font-size:20px}
+.ib{width:36px;height:36px;border-radius:999px;background:var(--scrim);display:grid;place-items:center}
+.ib svg{width:18px;height:18px;stroke:var(--text);fill:none;stroke-width:2}
+.panel{background:var(--scrim);border-radius:var(--card);padding:14px var(--pad)}
+.kpi{font-size:24px;font-weight:600;line-height:1.2}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.badge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--raised);color:var(--text)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.sec{padding:0 var(--pad);margin-top:var(--gap)}
+.card{background:var(--surface);border-radius:var(--card);padding:var(--pad)}
+.warn{background:var(--warn-bg);color:var(--warn-fg);border-radius:var(--card);padding:12px var(--pad)}
+.warn b{display:block;font-size:14px}
+.warn span{color:var(--text);font-size:12px}
+.st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.st div{background:var(--raised);border-radius:14px;padding:8px 10px}
+.st b{display:block;font-size:16px;font-weight:600}
+.next{font-size:20px;font-weight:600;margin:4px 0}
+.chart svg{width:100%;height:auto;display:block}
+.chart text{fill:var(--faint);font:400 11px var(--font)}
+.hrs{scroll-snap-type:x mandatory;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:10px}
+.hr{flex:0 0 calc((100% - 30px)/6);scroll-snap-align:start;background:var(--raised);border-radius:14px;padding:8px 0;text-align:center;font-size:12px}
+.hr b{display:block;font-size:14px;font-weight:600;color:var(--text)}
+.hr i{display:block;height:4px;margin:6px 10px;border-radius:2px;background:var(--control)}
+.hr .p{color:var(--muted)}
+.days{list-style:none;padding:0;margin-top:6px}
+.days li{display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--border)}
+.days li:first-child{border-top:0}
+.days .d{font-weight:600}
+.days .t{text-align:right;font-weight:600}
+.rel{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.rel s{display:inline-flex;gap:2px;text-decoration:none}
+.rel s i{width:10px;height:4px;border-radius:2px;background:var(--control)}
+.rel s i.on{background:var(--text)}
+.src{padding:var(--pad);font-size:12px;color:var(--faint);line-height:1.6}
+/* controls on the map keep the dark map's own colours in both themes */
+.map .sb,.map .topbar{color:#fff}
+.map .ib,.map .chip{background:rgba(0,0,0,.88);color:#d0d0d0}
+.map .ib svg{stroke:#fff}
+.map .chip[aria-pressed=true]{background:#fff;color:#000}
+/* full map */
+.layers{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:0 var(--pad)}
+.chip{flex:none;height:36px;padding:0 14px;border-radius:999px;background:var(--scrim);font-weight:500;color:var(--muted)}
+.chip[aria-pressed=true]{background:var(--inv-bg);color:var(--inv-fg);font-weight:600}
+.sheetb{bottom:0;background:var(--scrim);border-radius:var(--card) var(--card) 0 0;padding:14px var(--pad) 18px}
+.legend{display:flex;margin-top:10px;border-radius:6px;overflow:hidden}
+.legend span{flex:1;height:10px}
+.legl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
+input[type=range]{width:100%;accent-color:var(--text);height:28px;background:none}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.play{width:44px;height:44px;border-radius:999px;background:var(--inv-bg);display:grid;place-items:center;flex:none}
+.play svg{width:18px;height:18px;fill:var(--inv-fg)}
+/* screen 3 */
+.lock{padding:0 var(--pad)}
+.clock{font-size:24px;font-weight:600;margin:18px 0 2px}
+.ntf{background:var(--surface);border-radius:var(--card);padding:12px var(--pad);margin-top:10px}
+.ntf .app{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);margin-bottom:6px}
+.ntf .logo{width:18px;height:18px;border-radius:50%;background:var(--r2)}
+.ntf b{font-size:14px;font-weight:600}
+.acts{display:flex;gap:8px;margin-top:10px}
+.acts .pill{height:32px;font-size:12px}
+.wg{background:var(--surface);border-radius:var(--card);padding:14px var(--pad);margin-top:10px}
+.wg.s{display:inline-block;width:calc(50% - 5px);vertical-align:top;margin-right:6px}
+.wg.s + .wg.s{margin-right:0}
+.h3{font-size:12px;font-weight:600;color:var(--muted);margin:18px 0 0}
+@media(max-width:420px){body{padding:20px}.hrs{margin:10px -16px 0;padding:0 16px}.frame{width:100%;max-width:360px}.sheet{gap:20px}}
+</style>
+</head>
+<body>
+<header class="head">
+  <div>
+    <h1>ProMeteo, variante C: mappa al centro, nero vero</h1>
+    <p>Sul nero l'unico colore e quello del radar. La home si apre sulla mappa della tua zona, con lo stato attuale sopra.</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="pill q" id="full" aria-pressed="false">Mostra home intera</button>
+    <button class="pill" id="theme" aria-pressed="false">Tema chiaro</button>
+  </div>
+</header>
+
+<main class="sheet">
+<!-- 1 HOME -->
+<section aria-labelledby="t1">
+<p class="cap" id="t1">1. Home, Bologna</p>
+<div class="frame home"><div class="scroll">
+  <div class="map" id="m1" style="height:400px">
+    <canvas id="c1" width="360" height="400" aria-label="Mappa radar dell'area di Bologna, 14:35"></canvas>
+    <svg class="base" id="b1" viewBox="0 0 360 400" aria-hidden="true"></svg>
+    <div class="ui" style="top:0">
+      <div class="sb"><span>14:35</span><span>LTE 88%</span></div>
+      <div class="topbar">
+        <button class="ib" aria-label="Cerca localita"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg></button>
+        <div class="pl">Bologna</div>
+        <button class="ib" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </div>
+    </div>
+    <div class="ui panel" style="bottom:12px;left:12px;right:12px;width:auto">
+      <div class="row"><span class="kpi">Piove adesso</span><span class="kpi">7°</span></div>
+      <div class="row sm mut"><span><span class="dot" style="background:var(--r2)"></span> Debole, 1,8 mm/h</span><span>Percepita 5°</span></div>
+      <div class="next">Smette tra 25 min</div>
+      <div class="sm mut">Radar DPC 14:35 (aggiornato 4 min fa)</div>
+    </div>
+  </div>
+
+  <div class="sec warn" role="status" style="margin:var(--gap) var(--pad) 0;padding:12px var(--pad)">
+    <b>Allerta gialla DPC, criticita idrogeologica</b>
+    <span>Emilia-Romagna, bacini di pianura emiliana. Valida fino alle 24:00 di oggi. Fonte Protezione Civile, emessa alle 13:00.</span>
+  </div>
+
+  <div class="sec"><div class="card">
+    <div class="row"><h2>Stazione piu vicina</h2><span class="sm mut">1,1 km</span></div>
+    <div class="sm mut">Bologna Urbana, ARPAE, osservato alle 14:30</div>
+    <div class="st">
+      <div><span class="sm mut">Temperatura</span><b>7,2 °C</b></div>
+      <div><span class="sm mut">Vento</span><b>9 km/h</b><span class="sm mut">da E</span></div>
+      <div><span class="sm mut">Umidita</span><b>93 %</b></div>
+    </div>
+  </div></div>
+
+  <div class="sec"><div class="card chart">
+    <div class="row"><h2>Pioggia nelle prossime 2 ore</h2><span class="sm mut">mm/h</span></div>
+    <div class="sm mut">Minuto per minuto, nowcasting dal radar DPC</div>
+    <div id="rc" style="margin-top:8px"></div>
+    <div class="sm mut" style="margin-top:4px">Asciutto fino alle 16:05, poi debole e breve tra le 16:10 e le 16:25.</div>
+  </div></div>
+
+  <div class="sec"><div class="card">
+    <div class="row"><h2>Prossime 72 ore</h2><span class="sm mut">ICON-2I, run 12 UTC</span></div>
+    <div class="hrs" id="hrs"></div>
+  </div></div>
+
+  <div class="sec"><div class="card">
+    <div class="row"><h2>10 giorni</h2><span class="sm mut">Affidabilita in calo</span></div>
+    <ul class="days" id="days"></ul>
+    <div class="sm fa">Fino a +2 giorni ICON-2I, oltre ECMWF.</div>
+  </div></div>
+
+  <div class="src">Radar DPC 14:35 · Stazione ARPAE Bologna Urbana 14:30 · Modello ICON-2I, run 12 UTC, disponibile alle 14:10 · ECMWF per i giorni successivi · Allerte Protezione Civile 13:00. Orari locali.</div>
+</div></div>
+</section>
+
+<!-- 2 MAP -->
+<section aria-labelledby="t2">
+<p class="cap" id="t2">2. Mappa completa, Italia</p>
+<div class="frame">
+  <div class="map" style="height:100%">
+    <canvas id="c2" width="360" height="800" aria-label="Mappa radar dell'Italia"></canvas>
+    <svg class="base" id="b2" viewBox="0 0 360 800" aria-hidden="true"></svg>
+    <div class="ui" style="top:0">
+      <div class="sb"><span>14:35</span><span>LTE 88%</span></div>
+      <div class="topbar">
+        <button class="ib" aria-label="Indietro"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="pl">Radar</div>
+        <button class="ib" aria-label="La mia posizione"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+      </div>
+      <div class="layers" id="layers" role="group" aria-label="Livelli"></div>
+    </div>
+    <div class="ui sheetb">
+      <div class="row"><b id="ft" style="font-size:16px;font-weight:600">14:35, osservato</b><span class="sm mut" id="fs">Radar DPC, mosaico nazionale</span></div>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:8px">
+        <button class="play" id="play" aria-label="Avvia animazione"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
+        <div style="flex:1">
+          <input type="range" id="tl" min="-120" max="60" step="5" value="0" aria-label="Orario del fotogramma, da meno 2 ore a piu 1 ora">
+          <div class="ticks"><span>-2 h</span><span>-1 h</span><span>Ora</span><span>+1 h</span></div>
+        </div>
+      </div>
+      <div class="legend" id="lg"></div>
+      <div class="legl"><span>0,1</span><span>0,5</span><span>2,5</span><span>5</span><span>10</span><span>30 mm/h</span></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- 3 NOTIFICATIONS -->
+<section aria-labelledby="t3">
+<p class="cap" id="t3">3. Notifica e widget</p>
+<div class="frame"><div class="scroll">
+  <div class="sb"><span>13:50</span><span>LTE 91%</span></div>
+  <div class="lock">
+    <div class="clock">Martedi 8 dicembre</div>
+    <div class="sm mut">Bologna, 7°</div>
+
+    <div class="ntf" role="article">
+      <div class="app"><span class="logo"></span>ProMeteo · Avviso pioggia · ora</div>
+      <b>Pioggia in arrivo tra 15 min a Casa</b>
+      <div class="sm mut" style="margin-top:2px">Inizia alle 14:05, debole poi moderata, fino alle 15:00 circa. Radar DPC 13:45.</div>
+      <div class="acts"><button class="pill">Apri mappa</button><button class="pill q">Silenzia 1 h</button></div>
+    </div>
+
+    <div class="ntf" role="article">
+      <div class="app"><span class="logo"></span>ProMeteo · In corso</div>
+      <div class="row"><b>Casa, 7° · asciutto</b><span class="sm mut">13:45</span></div>
+      <div class="sm mut">Pioggia tra 15 min, dura circa 55 min. Stazione Bologna Urbana 13:40.</div>
+      <div class="chart" id="nc" style="margin-top:6px"></div>
+    </div>
+
+    <p class="h3">Widget schermata home, 4x2</p>
+    <div class="wg">
+      <div class="row"><b style="font-size:16px;font-weight:600">Casa</b><span class="sm mut">Radar 13:45</span></div>
+      <div class="row"><span class="kpi">7°</span><span class="sm mut">Pioggia tra 15 min</span></div>
+      <div class="chart" id="wc" style="margin-top:6px"></div>
+    </div>
+    <p class="h3">Widget 2x1</p>
+    <div class="wg s"><span class="sm mut">Casa</span><div class="kpi">7°</div><div class="sm mut">Piove tra 15 min</div></div><div class="wg s"><span class="sm mut">Bologna ora</span><div class="kpi">Piove</div><div class="sm mut">Smette tra 25 min</div></div>
+  </div>
+</div></div>
+</section>
+</main>
+
+<script>
+const $=(s)=>document.querySelector(s);
+const PAL=['#2a6aa8','#4cb3f0','#8fe3d9','#f6e27a','#ff8a2b','#fff1f6'], TH=[0.1,0.5,2.5,5,10,30];
+const bin=v=>{let b=-1;TH.forEach((t,i)=>{if(v>=t)b=i});return b};
+// Italy coarse outline (lon,lat)
+const IT=[[7,45.9],[7,44.1],[7.5,43.8],[8.9,44.4],[9.8,44.1],[10.3,43.5],[10.5,42.9],[11.1,42.4],[11.8,42.1],[12.6,41.5],[13.6,41.2],[14.2,40.8],[15,40.6],[15.3,40],[15.6,40],[15.9,38.7],[15.65,38.1],[16.1,37.9],[16.5,38.7],[17.1,39],[16.6,39.9],[17.2,40.5],[18,40.1],[18.35,39.8],[18.5,40.1],[17.95,40.65],[16.9,41.15],[16,41.6],[16.2,41.9],[15,42],[14.2,42.45],[13.5,43.6],[12.6,44.05],[12.3,44.4],[12.5,44.95],[12.4,45.4],[13.75,45.65],[13.6,46.5],[12.2,47],[10.5,46.85],[10.4,46.55],[9.3,46.5],[7.9,45.9]];
+const SIC=[[12.4,38],[13.4,38.2],[15.6,38.3],[15.1,37.5],[15.1,36.7],[14.3,36.8],[12.5,37.6]];
+const SAR=[[8.2,41],[9.2,41.2],[9.6,40.9],[9.7,40.1],[9.6,39.2],[9,39],[8.4,39.1],[8.4,40],[8.2,40.9]];
+const CITIES=[['Milano',9.19,45.46],['Torino',7.69,45.07],['Venezia',12.33,45.44],['Genova',8.93,44.41],['Bologna',11.34,44.49],['Firenze',11.25,43.77],['Roma',12.5,41.9],['Napoli',14.27,40.85],['Bari',16.87,41.12],['Palermo',13.36,38.12],['Cagliari',9.12,39.22]];
+const LOCAL=[['Modena',10.93,44.65],['Ferrara',11.62,44.84],['Imola',11.71,44.36],['Ravenna',12.2,44.42],['Reggio E.',10.63,44.7],['Forli',12.04,44.22],['Rimini',12.57,44.06],['Pistoia',10.92,43.93]];
+function proj(c){const k=c.w/(c.lon*Math.cos(c.lat0*Math.PI/180));return(lo,la)=>[c.w/2+(lo-c.cx)*Math.cos(c.lat0*Math.PI/180)*k,c.h/2-(la-c.cy)*k]}
+const C2={w:360,h:800,cx:12.6,cy:42.4,lon:11.2,lat0:42};
+const C1={w:360,h:400,cx:11.5,cy:44.45,lon:2.9,lat0:44.5};
+function base(svgId,P,cities,sz){
+  const pt=a=>a.map(([lo,la])=>P(lo,la).map(v=>v.toFixed(1)).join(',')).join(' ');
+  let h=[IT,SIC,SAR].map(a=>`<polygon points="${pt(a)}" fill="var(--map-land)" stroke="var(--map-line)" stroke-width="1"/>`).join('');
+  $(svgId).innerHTML=h;h='';
+  cities.forEach(([n,lo,la])=>{const[x,y]=P(lo,la);h+=`<circle cx="${x}" cy="${y}" r="2.5" fill="var(--map-label)"/><text x="${x+6}" y="${y+4}" font-size="${sz}" fill="var(--map-label)" font-family="Inter,system-ui,sans-serif" paint-order="stroke" stroke="#000" stroke-width="3">${n}</text>`});
+  const L=$(svgId).cloneNode(false);L.id=svgId.slice(1)+'l';L.setAttribute('class','base lab');L.innerHTML=h;$(svgId).parentNode.insertBefore(L,$(svgId).parentNode.querySelector('.ui'));
+}
+// radar field: moving gaussian cells + texture
+const CELLS=[[11.25,44.5,1.5,.28,.2,.032,-.002],[10.3,44.1,3.2,.2,.14,.03,-.003],[12.4,45.1,5,.3,.18,.03,0],[9.4,45.2,2.2,.25,.2,.025,-.002],[8.4,44.6,9,.25,.2,.03,-.003],[14.4,41.2,2.5,.5,.3,.018,0],[16.2,40.5,12,.4,.3,.01,0],[13.5,43.3,1.6,.4,.2,.02,0],[7.4,44.0,.9,.4,.3,.01,0],[10.0,41.2,1.2,.6,.3,.012,0],[11.9,44.0,.8,.25,.2,.03,0]];
+function paint(cv,P,t){
+  const g=cv.getContext('2d'),w=cv.width,h=cv.height,s=4;g.clearRect(0,0,w,h);
+  const inv=(x,y)=>{const a=P(0,0),b=P(1,1);return[(x-a[0])/(b[0]-a[0]),(y-a[1])/(b[1]-a[1])]};
+  const a=P(0,0),b=P(1,1),kx=b[0]-a[0],ky=b[1]-a[1];
+  for(let y=0;y<h;y+=s)for(let x=0;x<w;x+=s){
+    const lo=(x+s/2-a[0])/kx,la=(y+s/2-a[1])/ky;let v=0;
+    for(const[cx,cy,A,sx,sy,vx,vy]of CELLS){const dx=lo-(cx+vx*t),dy=la-(cy+vy*t);
+      v+=A*Math.exp(-(dx*dx/(sx*sx)+dy*dy/(sy*sy)));}
+    v*=.55+.45*Math.abs(Math.sin(lo*7.3+t*.01)*Math.cos(la*6.1-t*.015)+.3);
+    const i=bin(v);if(i>=0){g.fillStyle=PAL[i];g.fillRect(x,y,s,s)}}
+}
+// rain series (mm/h) from now, 120 min
+const RAIN=Array.from({length:120},(_,m)=>{let v=m<25?1.8*(1-m/25)+.15*Math.sin(m):0;if(m>=95&&m<112)v=.45*Math.sin((m-95)/17*Math.PI);return Math.max(0,+v.toFixed(2))});
+function chart(el,vals,o){
+  const W=o.w||300,H=o.h||110,L=o.axis?26:0,B=o.axis?18:0,n=vals.length,bw=(W-L)/n,ymax=o.ymax||2;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label}">`;
+  if(o.axis){[0,1,2].forEach(v=>{const y=H-B-(H-B-6)*v/ymax;s+=`<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--border)"/><text x="${L-5}" y="${y+4}" text-anchor="end">${v}</text>`});
+    o.xl.forEach(([i,t])=>{s+=`<text x="${L+i*bw}" y="${H-3}" text-anchor="${i?'middle':'start'}">${t}</text>`})}
+  vals.forEach((v,i)=>{const b=bin(v);const hh=Math.max(v>0?2:0,(H-B-6)*Math.min(v,ymax)/ymax);
+    if(v>0)s+=`<rect x="${L+i*bw}" y="${H-B-hh}" width="${Math.max(bw-.4,1)}" height="${hh}" fill="${PAL[Math.max(b,0)]}"/>`});
+  el.innerHTML=s+'</svg>';
+}
+chart($('#rc'),RAIN,{axis:1,ymax:2,h:130,label:'Pioggia prevista minuto per minuto nelle prossime 2 ore: debole che si esaurisce in 25 minuti, poi asciutto',xl:[[0,'14:35'],[30,'15:05'],[60,'15:35'],[90,'16:05'],[119,'16:35']]});
+const NOW2=Array.from({length:120},(_,m)=>m>=15&&m<70?Math.min(.3+(m-15)*.07,1.9)*(m>55?(70-m)/15:1):0);
+chart($('#nc'),NOW2,{w:300,h:50,ymax:2,label:'Pioggia attesa nelle prossime 2 ore, da 13:45'});
+chart($('#wc'),NOW2,{w:300,h:60,ymax:2,label:'Mini grafico pioggia del widget'});
+// hourly 72h
+const H=$('#hrs');function hours(a,z){for(let i=a;i<z;i++){const hr=(15+i)%24,T=Math.round(7+Math.sin((hr-9)/24*2*Math.PI)*2-(i>30?1:0)),p=i<2?1.5:i<3?.3:i<6?0:(i>9&&i<15?+(.4+(i%3)*.5).toFixed(1):i>40&&i<48?1.2:0),b=bin(p);
+  H.insertAdjacentHTML('beforeend',`<div class="hr"><span class="fa">${hr}:00</span><b>${T}°</b><i style="background:${b>=0?PAL[b]:'var(--control)'}"></i><span class="p">${p?String(p).replace('.',',')+' mm':'0 mm'}</span></div>`)}}
+hours(0,7);H.addEventListener('scroll',()=>{if(H.children.length<72)hours(7,72)},{once:true});
+// 10 days
+const D=[['Oggi','Pioggia debole, poi nuvoloso',6,9,'4,2 mm',3],['Mer','Nuvoloso, schiarite',4,10,'0 mm',3],['Gio','Nebbia al mattino, poi sole',2,11,'0 mm',3],['Ven','Nuvoloso',4,9,'0,4 mm',2],['Sab','Pioggia, soprattutto di sera',5,8,'7 mm',2],['Dom','Piogge sparse',4,7,'9 mm',2],['Lun','Nuvoloso',3,8,'1 mm',1],['Mar','Variabile',2,9,'0 mm',1],['Mer','Poco nuvoloso',1,9,'0 mm',1],['Gio','Incerto, possibile pioggia',3,8,'2 mm',1]];
+const RL=['','Bassa','Media','Alta'];
+$('#days').innerHTML=D.map(d=>`<li><span class="d">${d[0]}</span><span>${d[1]}<br><span class="rel"><s>${[1,2,3].map(k=>`<i class="${k<=d[5]?'on':''}"></i>`).join('')}</s>Affidabilita ${RL[d[5]].toLowerCase()} · ${d[4]}</span></span><span class="t">${d[3]}° <span class="mut" style="font-weight:400">${d[2]}°</span></span></li>`).join('');
+// maps
+const P2=proj(C2),P1=proj(C1);
+base('#b1',P1,[...LOCAL,['Bologna',11.34,44.49]],11);
+{const[x,y]=P1(11.34,44.49);$('#b1l').insertAdjacentHTML('beforeend',`<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="#fff" stroke-width="2"/><circle cx="${x}" cy="${y}" r="3" fill="#fff"/>`)}
+base('#b2',P2,CITIES,11);
+{const[x,y]=P2(11.34,44.49);$('#b2l').insertAdjacentHTML('beforeend',`<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="#fff" stroke-width="2"/>`)}
+paint($('#c1'),P1,0);paint($('#c2'),P2,0);
+// layers
+const LY=['Radar','Satellite','Tipo di nubi','Fulmini','Allerte','Vento','Stazioni','Modello'];
+$('#layers').innerHTML=LY.map((l,i)=>`<button class="chip" aria-pressed="${i==0}">${l}</button>`).join('');
+$('#layers').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b))});
+$('#lg').innerHTML=PAL.map(c=>`<span style="background:${c}"></span>`).join('');
+// timeline
+const tl=$('#tl');
+function fr(){const t=+tl.value;paint($('#c2'),P2,t);const m=14*60+35+t,hh=Math.floor(m/60),mm=m%60;
+  $('#ft').textContent=`${hh}:${String(mm).padStart(2,"0")}, ${t>0?'previsione':'osservato'}`;$('#fs').textContent=t>0?'Nowcasting, +'+t+' min':'Radar DPC, mosaico nazionale'}
+tl.oninput=fr;let tm=null;
+$('#play').onclick=()=>{if(tm){clearInterval(tm);tm=null;$('#play').setAttribute('aria-label','Avvia animazione');return}
+  $('#play').setAttribute('aria-label','Pausa animazione');tm=setInterval(()=>{tl.value=+tl.value>=60?-120:+tl.value+5;fr()},350)};
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)$('#play').hidden=false;
+// toggles
+const th=$('#theme');th.onclick=()=>{const l=document.documentElement.dataset.theme!=='light';document.documentElement.dataset.theme=l?'light':'dark';th.setAttribute('aria-pressed',l);th.textContent=l?'Tema scuro':'Tema chiaro'};
+const fu=$('#full');fu.onclick=()=>{const on=document.body.classList.toggle('full');fu.setAttribute('aria-pressed',on)};
+if(location.hash==='#full')fu.click();if(location.hash==='#light')th.click();
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{
+  "skills": {
+    "jetpack-compose-performance": {
+      "commit": "34c494c3338b336e14c8b7af7f64da7c119a7884",
+      "computedHash": "22e1854b3bd77e3619c1ccc72137bc13b338b474839e8e81409707933411b61a",
+      "installMode": "copy",
+      "skillPath": "jetpack-compose/jetpack-compose-performance/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "maplibre-pmtiles-patterns": {
+      "commit": "22320c77c8b5bbb2f2655d7ec3b48010c5532737",
+      "computedHash": "678174edca9879b3d4fc0d4682147a214151412e1431d5e8757cf15d67f5415b",
+      "installMode": "copy",
+      "skillPath": "skills/maplibre-pmtiles-patterns/SKILL.md",
+      "source": "maplibre/maplibre-agent-skills",
+      "sourceType": "github"
+    },
+    "maplibre-tile-sources": {
+      "commit": "22320c77c8b5bbb2f2655d7ec3b48010c5532737",
+      "computedHash": "6c2cb61483c745c5e9f25d6db5ce12ca581b3a57e394911700ea007200ba3cdd",
+      "installMode": "copy",
+      "skillPath": "skills/maplibre-tile-sources/SKILL.md",
+      "source": "maplibre/maplibre-agent-skills",
+      "sourceType": "github"
+    },
+    "workers-best-practices": {
+      "commit": "47dfc2ce969bf62acf8bc231198ade4bb02712e0",
+      "computedHash": "7f941bbc549454872a4c7c261bf75a1ef7aaa69666bc85cec91e97cf40c11cc6",
+      "installMode": "copy",
+      "skillPath": "skills/workers-best-practices/SKILL.md",
+      "source": "cloudflare/skills",
+      "sourceType": "github"
+    },
+    "wrangler": {
+      "commit": "47dfc2ce969bf62acf8bc231198ade4bb02712e0",
+      "computedHash": "182e370d8c26e6bcb896a57a63e6cab006b253b9278cc3515f7b9db2c4d07661",
+      "installMode": "copy",
+      "skillPath": "skills/wrangler/SKILL.md",
+      "source": "cloudflare/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

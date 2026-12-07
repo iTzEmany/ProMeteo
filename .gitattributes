@@ -1,0 +1,3 @@
+docs/decisions.md merge=union
+docs/gotchas.md merge=union
+docs/flaky.md merge=union
